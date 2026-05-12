@@ -1,0 +1,159 @@
+{% extends "admin_panel/base.html" %}
+{% load static %}
+{% block title %}{{ agent.name }} · Admin{% endblock %}
+
+{% block extra_head %}
+  {# Defensive CSS loaded AFTER dashboard.css so the overflow clamp always wins. #}
+  <link rel="stylesheet" href="{% static 'css/prompt.css' %}">
+{% endblock %}
+
+{% block main %}
+<header class="page-head">
+  <div>
+    <h1>{{ agent.name }}</h1>
+    <p class="muted small">Product owner: {{ agent.product_owner }}</p>
+  </div>
+  <div class="page-head-actions">
+    <a class="link-quiet" href="{% url 'admin_panel:agents_list' %}">← All agents</a>
+    <a class="btn-ghost" href="{% url 'admin_panel:agent_edit' agent.id %}">Edit</a>
+  </div>
+</header>
+
+<section class="card">
+  <div class="card-head">
+    <h2>System prompt</h2>
+    <div class="card-head-right">
+      {% if agent.system_prompt %}
+        <span class="muted small">{{ agent.system_prompt|length }} characters</span>
+      {% endif %}
+      <span class="pill pill-{{ agent.status }}">{{ agent.status }}</span>
+    </div>
+  </div>
+
+  {% if agent.system_prompt %}
+    <div class="prompt-scroll" id="prompt-scroll">
+      <pre class="prompt-readout">{{ agent.system_prompt }}</pre>
+    </div>
+    <div class="prompt-actions">
+      <button type="button" class="btn-ghost btn-sm" id="prompt-expand">Expand</button>
+      <button type="button" class="btn-ghost btn-sm" id="prompt-copy">Copy</button>
+    </div>
+  {% else %}
+    <p class="muted">No system prompt set.
+      <a href="{% url 'admin_panel:agent_edit' agent.id %}">Add one →</a></p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Documents</h2></div>
+
+  <form id="upload-form" class="form-vertical"
+        data-upload-url="{% url 'admin_panel:agent_upload_docs' agent.id %}"
+        data-progress-url-template="{% url 'admin_panel:batch_progress' 0 %}">
+    {% csrf_token %}
+
+    <div class="inline-upload">
+      <input type="file" name="documents" id="upload-files" multiple
+             accept=".pdf,.pptx,.docx,.txt,.md,.xlsx,.xlsm,.xls,.csv,.png,.jpg,.jpeg,.bmp,.gif,.webp,.tiff">
+      <button class="btn-primary" type="submit">Upload &amp; index</button>
+    </div>
+
+    <fieldset class="ingest-options" style="border: none; padding: 0; margin: 0;">
+      <legend style="font-size: 13px; color: var(--ink-muted); font-weight: 500; margin-bottom: 6px;">
+        Indexing speed
+      </legend>
+      <label><input type="radio" name="mode" value="fast"> Fast
+        <span class="hint">text + tables only · ~10× faster</span></label>
+      <label><input type="radio" name="mode" value="balanced" checked> Balanced
+        <span class="hint">+ OCR on embedded images</span></label>
+      <label><input type="radio" name="mode" value="thorough"> Thorough
+        <span class="hint">+ captions + PDF page raster · slowest</span></label>
+    </fieldset>
+  </form>
+
+  <div id="progress-zone" class="progress-zone"{% if active_batch %} data-initial-batch="{{ active_batch.id }}"{% endif %}></div>
+
+  {% if docs %}
+    <table class="table">
+      <thead><tr><th>Name</th><th>Indexed</th><th class="num">Chunks</th><th>Uploaded</th><th></th></tr></thead>
+      <tbody id="docs-tbody">
+      {% for d in docs %}
+        <tr>
+          <td>{{ d.original_name }}</td>
+          <td>{% if d.ingested %}<span class="pill pill-ok">yes</span>{% else %}<span class="pill pill-off">no</span>{% endif %}{% if d.ingestion_error %}<div class="muted small">{{ d.ingestion_error|truncatechars:80 }}</div>{% endif %}</td>
+          <td class="num">{{ d.chunks_indexed }}</td>
+          <td>{{ d.uploaded_at|date:"Y-m-d H:i" }}</td>
+          <td>
+            <form method="post" action="{% url 'admin_panel:agent_remove_doc' agent.id d.id %}" onsubmit="return confirm('Remove this document and re-index?');">
+              {% csrf_token %}<button class="btn-danger" type="submit">Remove</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">No documents uploaded yet.</p>
+  {% endif %}
+</section>
+
+<script src="{% static 'js/progress.js' %}"></script>
+<script>
+  (function () {
+    const scroll = document.getElementById("prompt-scroll");
+    const expandBtn = document.getElementById("prompt-expand");
+    const copyBtn = document.getElementById("prompt-copy");
+    if (expandBtn && scroll) {
+      expandBtn.addEventListener("click", () => {
+        const expanded = scroll.classList.toggle("is-expanded");
+        expandBtn.textContent = expanded ? "Collapse" : "Expand";
+      });
+    }
+    if (copyBtn && scroll) {
+      copyBtn.addEventListener("click", async () => {
+        const text = scroll.querySelector(".prompt-readout").innerText;
+        try {
+          await navigator.clipboard.writeText(text);
+          copyBtn.textContent = "Copied ✓";
+          setTimeout(() => { copyBtn.textContent = "Copy"; }, 1400);
+        } catch (_) { copyBtn.textContent = "Copy failed"; }
+      });
+    }
+
+    const zone = document.getElementById("progress-zone");
+    const form = document.getElementById("upload-form");
+    if (!zone || !form) return;
+    let activeTracker = null;
+    function startTracking(batchId) {
+      if (activeTracker) activeTracker.stop();
+      activeTracker = ProgressTracker.track(batchId, zone, {
+        progressUrlTemplate: form.dataset.progressUrlTemplate,
+        onDone:   () => { setTimeout(() => window.location.reload(), 800); },
+        onFinish: () => { activeTracker = null; },
+      });
+    }
+    const initial = zone.dataset.initialBatch;
+    if (initial) startTracking(parseInt(initial, 10));
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fileInput = document.getElementById("upload-files");
+      if (!fileInput.files || fileInput.files.length === 0) return;
+      const fd = new FormData(form);
+      const csrf = form.querySelector("input[name=csrfmiddlewaretoken]").value;
+      const resp = await fetch(form.dataset.uploadUrl, {
+        method: "POST",
+        headers: { "X-CSRFToken": csrf, "X-Requested-With": "XMLHttpRequest" },
+        body: fd,
+      });
+      if (!resp.ok) {
+        zone.innerHTML = `<div class="alert alert-error">Upload failed (${resp.status}).</div>`;
+        return;
+      }
+      const data = await resp.json();
+      fileInput.value = "";
+      startTracking(data.batch_id);
+    });
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "admin_panel/base.html" %}
+{% block title %}Users · Admin{% endblock %}
+{% block main %}
+<header class="page-head">
+  <h1>Dashboard users</h1>
+  <a class="btn-primary" href="{% url 'admin_panel:user_create' %}">+ Add user</a>
+</header>
+
+<form class="search-bar" method="get">
+  <input type="text" name="q" placeholder="Search by username…" value="{{ q }}">
+  <button class="btn-ghost" type="submit">Search</button>
+</form>
+
+<section class="card">
+  {% if users %}
+    <table class="table">
+      <thead><tr><th>Username</th><th>Email</th><th>Active</th><th>Agents</th><th></th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        <tr>
+          <td>{{ u.username }}</td>
+          <td>{{ u.email|default:"—" }}</td>
+          <td>{% if u.is_active %}<span class="pill pill-ok">active</span>{% else %}<span class="pill pill-off">inactive</span>{% endif %}</td>
+          <td>{{ u.agent_assignments.count }}</td>
+          <td class="row-actions">
+            <a class="btn-ghost" href="{% url 'admin_panel:user_detail' u.id %}">Manage</a>
+            <form method="post" action="{% url 'admin_panel:user_delete' u.id %}" onsubmit="return confirm('Delete {{ u.username }}? Active sessions will be terminated.');" style="display:inline">
+              {% csrf_token %}
+              <button class="btn-danger" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">No users yet. Click “Add user” to create one.</p>
+  {% endif %}
+</section>
+{% endblock %}

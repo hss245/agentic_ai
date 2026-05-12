@@ -1,0 +1,32 @@
+{% extends "admin_panel/base.html" %}
+{% block title %}Overview · Admin{% endblock %}
+{% block main %}
+<header class="page-head">
+  <h1>Overview</h1>
+</header>
+
+<section class="stat-grid">
+  <div class="stat"><span class="stat-num">{{ stats.users }}</span><span class="stat-lbl">Dashboard users</span></div>
+  <div class="stat"><span class="stat-num">{{ stats.agents }}</span><span class="stat-lbl">Agents</span></div>
+  <div class="stat"><span class="stat-num">{{ stats.docs }}</span><span class="stat-lbl">Documents</span></div>
+  <div class="stat"><span class="stat-num">{{ stats.queries }}</span><span class="stat-lbl">Agent invocations</span></div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Top agents</h2>
+    <a href="{% url 'admin_panel:rankings' %}" class="link-quiet">See all →</a>
+  </div>
+  {% if top_agents %}
+    <table class="table">
+      <thead><tr><th>Agent</th><th>Product owner</th><th class="num">Uses</th></tr></thead>
+      <tbody>
+      {% for a in top_agents %}
+        <tr><td>{{ a.name }}</td><td>{{ a.product_owner }}</td><td class="num">{{ a.usage_count }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">No usage data yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

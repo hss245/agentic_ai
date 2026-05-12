@@ -1,0 +1,44 @@
+{% extends "admin_panel/base.html" %}
+{% block title %}{{ target_user.username }} · Admin{% endblock %}
+{% block main %}
+<header class="page-head">
+  <h1>{{ target_user.username }}</h1>
+  <a class="link-quiet" href="{% url 'admin_panel:users_list' %}">← Back to users</a>
+</header>
+
+<div class="two-col">
+  <section class="card">
+    <div class="card-head"><h2>Assigned agents</h2></div>
+    {% if assigned %}
+      <form method="post" action="{% url 'admin_panel:user_unassign' target_user.id %}">
+        {% csrf_token %}
+        <ul class="chk-list">
+          {% for a in assigned %}
+            <li><label><input type="checkbox" name="agent_ids" value="{{ a.id }}"> {{ a.name }} <span class="muted">— {{ a.product_owner }}</span></label></li>
+          {% endfor %}
+        </ul>
+        <button class="btn-danger" type="submit">Remove selected</button>
+      </form>
+    {% else %}
+      <p class="muted">No agents assigned yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Available agents</h2></div>
+    {% if available %}
+      <form method="post" action="{% url 'admin_panel:user_assign' target_user.id %}">
+        {% csrf_token %}
+        <ul class="chk-list">
+          {% for a in available %}
+            <li><label><input type="checkbox" name="agent_ids" value="{{ a.id }}"> {{ a.name }} <span class="muted">— {{ a.product_owner }}</span></label></li>
+          {% endfor %}
+        </ul>
+        <button class="btn-primary" type="submit">Assign selected</button>
+      </form>
+    {% else %}
+      <p class="muted">No more agents to assign.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

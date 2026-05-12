@@ -1,0 +1,25 @@
+{% extends "admin_panel/base.html" %}
+{% block title %}Rankings · Admin{% endblock %}
+{% block main %}
+<header class="page-head"><h1>Agent usage ranking</h1></header>
+
+<section class="card">
+  {% if ranking %}
+    <table class="table">
+      <thead><tr><th>#</th><th>Agent</th><th>Product owner</th><th class="num">Invocations</th></tr></thead>
+      <tbody>
+        {% for a in ranking %}
+          <tr>
+            <td class="num">{{ forloop.counter }}</td>
+            <td>{{ a.name }}</td>
+            <td>{{ a.product_owner }}</td>
+            <td class="num">{{ a.usage_count }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">No agents yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

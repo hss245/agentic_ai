@@ -1,0 +1,8 @@
+/* Admin-panel additions on top of base.css */
+
+.sidebar nav { display: flex; flex-direction: column; gap: 2px; margin-bottom: 24px; }
+
+/* agent status pills (match Agent.STATUS_CHOICES values) */
+.pill-active    { background: var(--success-50); color: #0a5c2a; border-color: #c6ebd4; }
+.pill-indexing  { background: var(--cyan-50); color: var(--cyan-700); border-color: var(--cyan-200); }
+.pill-error     { background: var(--danger-50); color: #7b1d1d; border-color: #f3c6c6; }

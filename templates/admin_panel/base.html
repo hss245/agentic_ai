@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/panel.css' %}">{% endblock %}
+{% block body_class %}app-body{% endblock %}
+
+{% block body %}
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark">◎</span> Admin</div>
+    <nav>
+      <a href="{% url 'admin_panel:dashboard' %}"  class="nav-item{% if request.resolver_match.url_name == 'dashboard' %} active{% endif %}">Overview</a>
+      <a href="{% url 'admin_panel:users_list' %}" class="nav-item{% if 'users' in request.path %} active{% endif %}">Dashboard Users</a>
+      <a href="{% url 'admin_panel:agents_list' %}" class="nav-item{% if 'agents' in request.path %} active{% endif %}">Agents</a>
+      <a href="{% url 'admin_panel:rankings' %}"   class="nav-item{% if 'rankings' in request.path %} active{% endif %}">Rankings</a>
+    </nav>
+    <div class="sidebar-foot">
+      <span class="who">{{ user.username }}</span>
+      <a href="{% url 'accounts:logout' %}" class="link-quiet">Sign out</a>
+    </div>
+  </aside>
+
+  <main class="main">
+    {% if messages %}
+      <div class="flash-zone">
+        {% for m in messages %}
+          <div class="alert alert-{{ m.tags|default:'info' }}">{{ m }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% block main %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

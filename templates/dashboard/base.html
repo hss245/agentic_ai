@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">{% endblock %}
+{% block body_class %}app-body{% endblock %}
+
+{% block body %}
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark">◎</span> Agentic AI</div>
+
+    <div class="sidebar-section">
+      <a href="{% url 'dashboard:home' %}" class="nav-item{% if request.resolver_match.url_name == 'home' %} active{% endif %}">Home</a>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Chat history</div>
+      {% if history %}
+        <ul class="history-list">
+          {% for c in history|slice:":40" %}
+            <li>
+              <a href="{% url 'chat:conversation' c.id %}"
+                 class="history-item{% if conversation and conversation.id == c.id %} active{% endif %}"
+                 title="{{ c.title }}">
+                <span class="history-kind kind-{{ c.kind }}">{% if c.kind == 'agent' and c.agent %}{{ c.agent.name|slice:":1" }}{% elif c.kind == 'general' %}G{% else %}S{% endif %}</span>
+                <span class="history-meta">
+                  <span class="history-title">{{ c.title|default:c.display_name }}</span>
+                  <span class="history-sub">{{ c.display_name }} · {{ c.updated_at|date:"M d, H:i" }}</span>
+                </span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted small">No chats yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="sidebar-foot">
+      <span class="who">{{ user.username }}</span>
+      <a href="{% url 'accounts:logout' %}" class="link-quiet">Sign out</a>
+    </div>
+  </aside>
+
+  <main class="main">
+    {% if messages %}
+      <div class="flash-zone">
+        {% for m in messages %}<div class="alert alert-{{ m.tags|default:'info' }}">{{ m }}</div>{% endfor %}
+      </div>
+    {% endif %}
+    {% block main %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

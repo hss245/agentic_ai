@@ -1,0 +1,118 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+{% block title %}{{ conversation.display_name }} · Chat{% endblock %}
+{% block main %}
+<div class="chat-page">
+
+  <header class="chat-head">
+    <div class="chat-head-left">
+      <span class="chat-kind kind-{{ conversation.kind }}">{{ conversation.display_name }}</span>
+      <h1 class="chat-title">{{ conversation.title|default:conversation.display_name }}</h1>
+    </div>
+    <div class="chat-head-right">
+      {% if agent_for_header and agent_for_header.system_prompt %}
+        <details class="prompt-peek">
+          <summary>System prompt</summary>
+          <pre class="prompt-readout">{{ agent_for_header.system_prompt }}</pre>
+        </details>
+      {% endif %}
+      <form method="post" action="{% url 'chat:delete' conversation.id %}" onsubmit="return confirm('Delete this conversation?');">
+        {% csrf_token %}
+        <button class="btn-danger" type="submit">Delete chat</button>
+      </form>
+    </div>
+  </header>
+
+  {% if conversation.kind == 'session' %}
+  <details class="session-docs-panel" id="session-panel"{% if not session_docs %} open{% endif %}>
+    <summary>
+      <span>Session documents</span>
+      <span class="docs-count" id="docs-count">{{ session_docs|length }}</span>
+    </summary>
+    <div class="session-docs-body">
+      <p class="muted small">Uploads stay scoped to this chat. Supported: PDF, PPTX, DOCX, TXT, MD, XLSX, CSV, images.</p>
+      <form id="session-upload-form" enctype="multipart/form-data" class="inline-upload"
+            data-upload-url="{% url 'chat:session_upload' conversation.id %}"
+            data-progress-url-template="{% url 'admin_panel:batch_progress' 0 %}"
+            data-docs-url="{% url 'chat:session_docs' conversation.id %}">
+        {% csrf_token %}
+        <input type="file" name="documents" id="session-file" multiple
+               accept=".pdf,.pptx,.docx,.txt,.md,.xlsx,.xlsm,.xls,.csv,.png,.jpg,.jpeg,.bmp,.gif,.webp,.tiff">
+        <button class="btn-primary" type="submit">Upload &amp; index</button>
+      </form>
+      <div id="session-progress" class="progress-zone"></div>
+      <div id="session-doc-list">
+        {% include "dashboard/_session_docs.html" %}
+      </div>
+    </div>
+  </details>
+  {% endif %}
+
+  <section class="chat-window" id="chat-window"
+           data-conv-id="{{ conversation.id }}"
+           data-send-url="{% url 'chat:send' conversation.id %}">
+    <div class="messages" id="messages">
+      {% for m in chat_messages %}
+        <div class="msg msg-{{ m.role }}">
+          <div class="msg-bubble">
+            <div class="msg-content markdown-body">{{ m.content_html|safe }}</div>
+            {% if m.role == 'assistant' and m.meta.citations %}
+              <details class="msg-citations">
+                <summary>{{ m.meta.citations|length }} source(s)</summary>
+                <ul>
+                {% for c in m.meta.citations %}
+                  <li>
+                    <strong>{{ c.source|default:"?" }}</strong>
+                    {% if c.page %} · page {{ c.page }}{% endif %}
+                    {% if c.slide %} · slide {{ c.slide }}{% endif %}
+                    {% if c.row %} · row {{ c.row }}{% endif %}
+                    {% if c.score %} <span class="muted small">(score {{ c.score }})</span>{% endif %}
+                  </li>
+                {% endfor %}
+                </ul>
+              </details>
+            {% endif %}
+            {% if m.role == 'assistant' and m.meta.specialists %}
+              <details class="msg-citations">
+                <summary>Orchestrator trace ({{ m.meta.specialists|length }} specialist{{ m.meta.specialists|length|pluralize }})</summary>
+                <ul>
+                {% for s in m.meta.specialists %}
+                  <li><strong>{{ s.agent }}</strong>: {{ s.answer|truncatechars:200 }}</li>
+                {% endfor %}
+                {% if m.meta.validator %}
+                  <li><em>Validator — {{ m.meta.validator.agent }}:</em> {{ m.meta.validator.answer|truncatechars:200 }}</li>
+                {% endif %}
+                </ul>
+              </details>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+      {% if not chat_messages %}
+        <div class="msg msg-hint">
+          <div class="msg-bubble">
+            {% if conversation.kind == 'session' %}
+              Upload a document, then ask anything about it.
+            {% elif conversation.kind == 'general' %}
+              Ask anything — I'll route your question to the best specialist(s).
+            {% else %}
+              Ask {{ conversation.display_name }} anything about its documents.
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    <form id="chat-form" class="chat-input">
+      {% csrf_token %}
+      <textarea id="chat-text" rows="2" placeholder="Type your question…" autofocus></textarea>
+      <button class="btn-primary" type="submit" id="send-btn">Send</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/progress.js' %}"></script>
+<script src="{% static 'js/chat.js' %}"></script>
+{% endblock %}

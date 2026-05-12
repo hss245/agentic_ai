@@ -1,0 +1,16 @@
+{% if session_docs %}
+  <ul class="doc-list">
+    {% for d in session_docs %}
+      <li>
+        <span class="doc-name">{{ d.original_name }}</span>
+        {% if d.ingested %}
+          <span class="pill pill-ok">indexed · {{ d.chunks_indexed }} chunks</span>
+        {% else %}
+          <span class="pill pill-error">{{ d.ingestion_error|default:"failed"|truncatechars:60 }}</span>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="muted small">No documents yet.</p>
+{% endif %}

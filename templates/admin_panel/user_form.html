@@ -1,0 +1,22 @@
+{% extends "admin_panel/base.html" %}
+{% block title %}New user · Admin{% endblock %}
+{% block main %}
+<header class="page-head"><h1>New dashboard user</h1></header>
+
+<section class="card card-narrow">
+  <form method="post" class="form-vertical">
+    {% csrf_token %}
+    {% for field in form %}
+      <label>
+        <span>{{ field.label }}{% if field.field.required %} *{% endif %}</span>
+        {{ field }}
+        {% if field.errors %}<div class="field-error">{{ field.errors|join:", " }}</div>{% endif %}
+      </label>
+    {% endfor %}
+    <div class="form-actions">
+      <a class="btn-ghost" href="{% url 'admin_panel:users_list' %}">Cancel</a>
+      <button class="btn-primary" type="submit">Create user</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

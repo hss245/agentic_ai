@@ -1,0 +1,50 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Home · Dashboard{% endblock %}
+{% block main %}
+<header class="page-head">
+  <h1>Welcome back, {{ user.username }}</h1>
+  <p class="muted">Pick an agent to start a conversation.</p>
+</header>
+
+<section class="agents-grid">
+  <!-- General (orchestrator) -->
+  <form method="post" action="{% url 'chat:start_general' %}" class="agent-card agent-card-general">
+    {% csrf_token %}
+    <button type="submit" class="agent-btn">
+      <span class="agent-icon" aria-hidden="true">◈</span>
+      <span class="agent-name">General</span>
+      <span class="agent-sub">Orchestrator — routes your query to the right specialist(s)</span>
+    </button>
+  </form>
+
+  <!-- Session -->
+  <form method="post" action="{% url 'chat:start_session' %}" class="agent-card agent-card-session">
+    {% csrf_token %}
+    <button type="submit" class="agent-btn">
+      <span class="agent-icon" aria-hidden="true">◇</span>
+      <span class="agent-name">Session</span>
+      <span class="agent-sub">Upload your own docs for a temporary, isolated chat</span>
+    </button>
+  </form>
+
+  <!-- Assigned agents -->
+  {% for a in my_agents %}
+    <form method="post" action="{% url 'chat:start_agent' a.id %}" class="agent-card">
+      {% csrf_token %}
+      <button type="submit" class="agent-btn">
+        <span class="agent-icon" aria-hidden="true">{{ a.name|slice:":1"|upper }}</span>
+        <span class="agent-name">{{ a.name }}</span>
+        <span class="agent-sub">Owner: {{ a.product_owner }}</span>
+      </button>
+    </form>
+  {% empty %}
+    <div class="agent-card agent-card-empty">
+      <div class="agent-btn disabled">
+        <span class="agent-icon">—</span>
+        <span class="agent-name">No agents assigned yet</span>
+        <span class="agent-sub">Ask your administrator to assign one.</span>
+      </div>
+    </div>
+  {% endfor %}
+</section>
+{% endblock %}

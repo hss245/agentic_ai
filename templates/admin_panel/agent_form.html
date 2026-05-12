@@ -1,0 +1,60 @@
+{% extends "admin_panel/base.html" %}
+{% block title %}{% if agent %}Edit{% else %}New{% endif %} agent · Admin{% endblock %}
+{% block main %}
+<header class="page-head">
+  <h1>{% if agent %}Edit “{{ agent.name }}”{% else %}New agent{% endif %}</h1>
+</header>
+
+<section class="card">
+  <form method="post" enctype="multipart/form-data" class="form-vertical" id="agent-form">
+    {% csrf_token %}
+
+    <div class="form-grid">
+      <label>
+        <span>Name *</span>
+        {{ form.name }}
+        {% if form.name.errors %}<div class="field-error">{{ form.name.errors|join:", " }}</div>{% endif %}
+      </label>
+      <label>
+        <span>Product owner *</span>
+        {{ form.product_owner }}
+        {% if form.product_owner.errors %}<div class="field-error">{{ form.product_owner.errors|join:", " }}</div>{% endif %}
+      </label>
+    </div>
+
+    <label class="prompt-field">
+      <span class="prompt-label">
+        System prompt
+        <span class="label-hint">— controls persona, expertise, tone. Anti-hallucination rules apply automatically.</span>
+      </span>
+      {{ form.system_prompt }}
+      {% if form.system_prompt.errors %}<div class="field-error">{{ form.system_prompt.errors|join:", " }}</div>{% endif %}
+    </label>
+
+    {% if not agent %}
+    <label>
+      <span>Documents (PDF, PPTX, DOCX, TXT, MD, XLSX, CSV, images)</span>
+      <input type="file" name="documents" id="create-docs" multiple
+             accept=".pdf,.pptx,.docx,.txt,.md,.xlsx,.xlsm,.xls,.csv,.png,.jpg,.jpeg,.bmp,.gif,.webp,.tiff">
+    </label>
+
+    <fieldset class="ingest-options" style="border: none; padding: 0; margin: 0;">
+      <legend style="font-size: 13px; color: var(--ink-muted); font-weight: 500; margin-bottom: 6px;">
+        Indexing speed
+      </legend>
+      <label><input type="radio" name="mode" value="fast"> Fast
+        <span class="hint">text + tables only · ~10× faster for large PDFs</span></label>
+      <label><input type="radio" name="mode" value="balanced" checked> Balanced
+        <span class="hint">+ OCR on embedded images · default</span></label>
+      <label><input type="radio" name="mode" value="thorough"> Thorough
+        <span class="hint">+ image captions + PDF page raster · slowest</span></label>
+    </fieldset>
+    {% endif %}
+
+    <div class="form-actions">
+      <a class="btn-ghost" href="{% if agent %}{% url 'admin_panel:agent_detail' agent.id %}{% else %}{% url 'admin_panel:agents_list' %}{% endif %}">Cancel</a>
+      <button class="btn-primary" type="submit">{% if agent %}Save changes{% else %}Create agent{% endif %}</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
